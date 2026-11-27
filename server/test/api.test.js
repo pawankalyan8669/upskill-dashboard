@@ -1,15 +1,13 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { openDb } from '../src/db.js';
-import { seed } from '../src/seed.js';
+import { createStore } from '../src/store.js';
 import { createApp } from '../src/app.js';
 
 let server;
 let base;
 before(async () => {
-  const db = openDb(':memory:');
-  seed(db);
-  server = createApp(db).listen(0);
+  const store = createStore();
+  server = createApp(store).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://localhost:${server.address().port}/api`;
 });

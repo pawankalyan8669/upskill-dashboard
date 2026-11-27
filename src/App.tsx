@@ -32,7 +32,7 @@ function App() {
   let body;
   if (coaches.error) body = <ErrorState message={coaches.error} onRetry={coaches.reload} />;
   else if (me.error) body = <ErrorState message={me.error} onRetry={me.reload} />;
-  else if (coaches.data?.length === 0) body = <ErrorState message="No coaches found. Run `npm run seed` in server/." />;
+  else if (coaches.data?.length === 0) body = <ErrorState message="No coaches found. Check server/data/centers.json." />;
   else if (!me.data || me.loading) body = <LoadingCards />;
   else body = <CoachDashboard key={me.data.coach.id} me={me.data} />;
 

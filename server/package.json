@@ -3,15 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Upskill API: Node + Express + SQLite (node:sqlite, built into Node 22)",
+  "description": "Upskill API: Node + Express, data loaded from JSON files into memory",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=20"
   },
   "scripts": {
-    "seed": "node --no-warnings=ExperimentalWarning src/seed.js",
-    "dev": "node --no-warnings=ExperimentalWarning --watch src/index.js",
-    "start": "node --no-warnings=ExperimentalWarning src/index.js",
-    "test": "node --no-warnings=ExperimentalWarning --test \"test/*.test.js\""
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {
     "cors": "^2.8.6",

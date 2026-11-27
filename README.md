@@ -4,7 +4,7 @@ An internal dashboard that answers one question for a coach: **who is on track, 
 
 It is deliberately *not* a course catalog. Courses only show up as a learner's own progress or as the single recommended next step.
 
-Stack: **React + Vite + MUI** (frontend), **Node + Express** (API), **SQLite via `node:sqlite`** (built into Node 22, so there is no database server to install).
+Stack: **React + Vite + MUI** (frontend), **Node + Express** (API). No database: the API loads the JSON files in `server/data/` into memory at startup, so there is nothing to install beyond Node.
 
 | Coach view (desktop) | Recommend + enroll (phone) |
 |---|---|
@@ -14,16 +14,16 @@ Stack: **React + Vite + MUI** (frontend), **Node + Express** (API), **SQLite via
 
 ## Run it
 
-Requires **Node 22.13+**.
+Requires **Node 20+**.
 
 ```bash
-npm run setup      # installs both apps and seeds server/upskill.db
+npm run setup      # installs both apps
 npm run api        # terminal 1: API on http://localhost:4000
 npm run dev        # terminal 2: app on http://localhost:5173
-npm test           # 14 tests: rules + API (in-memory DB)
+npm test           # 14 tests: rules + API
 ```
 
-`npm run seed` resets the database to the seed state at any time (safe while the API is running).
+**Data resets on restart.** Enrollments, check-ins and moves are kept in memory only. Restarting the API returns to the seed state. The JSON files are never written to.
 
 **Demo clock.** The seed data is from early October 2026, so "today" would make every learner look idle. The API evaluates "now" as **2026-10-06 12:00 IST**, and the header shows an *As of* chip. Start the API with `AS_OF=now` to use the real clock. `SLOW_MS=800` adds latency to every API call so you can see the loading states.
 
@@ -71,9 +71,11 @@ Also included, because the seed data surfaced it: a **"Enrolled before finishing
 
 ---
 
-## Schema
+## Data model
 
-Normalized SQLite. The JSON files in `server/data/` are only the import format for [seed.js](server/src/seed.js). Full DDL: [server/src/schema.sql](server/src/schema.sql).
+There is **no database**. The API reads the JSON files in [server/data/](server/data/) once at startup ([store.js](server/src/store.js)) and builds normalized in-memory collections: each fact is stored once and linked by IDs. Writes (enroll, check-in, move) update those collections in memory and are lost on restart. The JSON files are never modified.
+
+The logical model:
 
 ```mermaid
 erDiagram
@@ -86,37 +88,39 @@ erDiagram
   course ||--o{ course_prerequisite : "is prerequisite of"
   student ||--o{ student_goal : wants
   skill   ||--o{ student_goal : "wanted by"
-  student ||--o{ student_center_membership : "belongs to (history)"
-  center  ||--o{ student_center_membership : has
+  student ||--o{ membership : "belongs to (history)"
+  center  ||--o{ membership : has
   student ||--o{ enrollment : takes
   course  ||--o{ enrollment : "taken in"
   center  ||--o{ enrollment : "enrolled at"
   enrollment ||--o{ learning_activity : logs
-  coach   ||--o{ coach_nudge : writes
-  student ||--o{ coach_nudge : about
+  coach   ||--o{ nudge : writes
+  student ||--o{ nudge : about
 ```
 
-| Table | Primary key | Foreign keys / constraints | Notes |
-|---|---|---|---|
-| `center` | `id` | `name` unique | Has `timezone`, which defines an "active day". |
-| `coach` | `id` | `center_id → center` | A coach belongs to exactly one center. |
-| `skill` | `id` (slug) | | Shared vocabulary for goals and course outcomes. |
-| `course` | `id` | `total_lessons > 0` | `total_lessons` lives here, not repeated per learner. |
-| `course_skill` | (`course_id`, `skill_id`) | both FK | M:N. |
-| `course_prerequisite` | (`course_id`, `prerequisite_id`) | both FK → `course`, `course_id <> prerequisite_id` | M:N self-reference. |
-| `center_course` | (`center_id`, `course_id`) | both FK | Which shared courses a center runs. |
-| `student` | `id` | | Global identity, not tied to a center. |
-| `student_goal` | (`student_id`, `skill_id`) | both FK | M:N. |
-| `student_center_membership` | `id` | `student_id`, `center_id` FK; **partial unique index on `student_id` where `ended_at IS NULL`** | History of where a learner is based. At most one current center. |
-| `enrollment` | `id` | `student_id`, `course_id`, `center_id` FK; **unique (`student_id`, `course_id`)** | `completed_lessons` is the progress. `center_id` = where it was enrolled. |
-| `learning_activity` | `id` | `enrollment_id` FK, index (`enrollment_id`, `occurred_at`) | One row per learning session. Last active and active days are derived from it. |
-| `coach_nudge` | `id` | `coach_id`, `student_id`, `center_id` FK | Add-on 3. |
+| Entity | Key | References / rules (enforced in code) | Source file | Notes |
+|---|---|---|---|---|
+| `center` | `id` | | `centers.json` | Has `timezone`, which defines an "active day". |
+| `coach` | `id` | `centerId → center` | `centers.json` | A coach belongs to exactly one center. |
+| `skill` | slug | | derived from courses + goals | Shared vocabulary for goals and course outcomes. |
+| `course` | `id` | `totalLessons > 0` | `courses.json` (+ `totalLessons` from `progress.json`) | `totalLessons` lives on the course, not repeated per learner. The loader checks it is consistent. |
+| course → skills | (`courseId`, `skill`) | | `courses.json` `skillsTaught` | M:N. |
+| course → prerequisites | (`courseId`, `prereqId`) | prerequisite must be a known course | `courses.json` `prerequisites` | M:N self-reference. |
+| `center_course` | (`centerId`, `courseId`) | | `centers.json` `centerCourses` | Which shared courses a center runs. |
+| `student` | `id` | | `students.json` | Global identity, not tied to a center. |
+| student → goals | (`studentId`, `skill`) | | `students.json` `goals` | M:N. |
+| `membership` | (`studentId`, `startedAt`) | at most one with `endedAt = null` per student | `centers.json` `memberships` | History of where a learner is based. |
+| `enrollment` | `id` | `studentId`, `courseId`, `centerId`; **one per (student, course)** | `enrollments.json` + `progress.json` | `completedLessons` is the progress. `centerId` = where it was enrolled. |
+| `learning_activity` | | `enrollmentId → enrollment` | `progress.json` `lastActiveAt` + `extras.json` | One entry per learning session. Last active and active days are derived from it. |
+| `nudge` | `id` | `coachId`, `studentId`, `centerId` | created at runtime | Add-on 3. |
 
 **Derived, never stored:** percent complete, earned skills, on-track/at-risk, last active, active days, eligibility, recommendation. Storing any of these would let them drift from the facts they come from.
 
-**Mapping the provided files:** `progress.json` is split. `completedLessons` goes onto `enrollment`, `totalLessons` onto `course` (the seed checks it is consistent across learners), and `lastActiveAt` becomes a `learning_activity` row. All timestamps are stored as UTC ISO-8601.
+**Mapping the provided files:** `progress.json` is split. `completedLessons` goes onto the enrollment, `totalLessons` onto the course, and `lastActiveAt` becomes a learning-activity entry. All timestamps are normalized to UTC ISO-8601.
 
 **Seed:** the catalog is exactly the 6 provided courses. The 3 provided learners are loaded as given. I added only what the demo needs: *Kabir* (Hyderabad, goal frontend, no courses yet, to show Recommend → Enroll), *Meera* (Pune, to show coach scoping), a couple of extra activity events so active days vary, and two centers and coaches. See [server/data/extras.json](server/data/extras.json) and [centers.json](server/data/centers.json).
+
+**Why no database:** I kept the stack to Node and React only, so the project runs with `npm install` and nothing else. The model above maps one-to-one onto tables if persistence is needed later. Each entity becomes a table and each M:N pair a join table, with the "enforced in code" rules as unique and foreign-key constraints.
 
 ---
 
@@ -124,12 +128,12 @@ erDiagram
 
 | Shared across centers | Per center |
 |---|---|
-| `skill`, `course`, `course_skill`, `course_prerequisite` (one catalog, one set of rules) | `center` (+ timezone), `coach`, `center_course` (what each center offers) |
-| `student`, `student_goal`, `enrollment` + `learning_activity` (a learner's record) | `student_center_membership` (who is here *now*), `enrollment.center_id` (where it happened), `coach_nudge` |
+| `skill`, `course`, course skills, course prerequisites (one catalog, one set of rules) | `center` (+ timezone), `coach`, `center_course` (what each center offers) |
+| `student`, goals, `enrollment` + `learning_activity` (a learner's record) | `membership` (who is here *now*), `enrollment.centerId` (where it happened), `nudge` |
 
-- **A coach sees only their center.** Every learner query joins `student_center_membership` on `center_id = coach.center_id AND ended_at IS NULL`. A learner outside the center returns **404**, not 403, so a coach can't even tell they exist. Recommendations only use courses in the coach's `center_course`. Covered by tests.
-- **A learner can move.** `POST /api/students/:id/move {centerId}` closes the current membership and opens a new one in a single transaction. Goals, enrollments and progress are keyed to the student, not the center, so they come along. The old center loses access immediately. Old check-in notes stay with the center that wrote them. Covered by tests.
-- **Later:** add an `organization` table above `center` if several orgs ever share an install. For real auth, replace the `X-Coach-Id` header with a session, and the same middleware does the scoping. A coach covering two centers becomes a `coach_center` join table. Per-center course content changes would be an override table on `center_course`, keeping the shared course row.
+- **A coach sees only their center.** Every learner lookup goes through the current membership (`centerId = coach.centerId` and `endedAt = null`). A learner outside the center returns **404**, not 403, so a coach can't even tell they exist. Recommendations only use courses in the coach's `center_course`. Covered by tests.
+- **A learner can move.** `POST /api/students/:id/move {centerId}` closes the current membership and opens a new one. Validation happens before any change, so a rejected request leaves nothing half-done. Goals, enrollments and progress are keyed to the student, not the center, so they come along. The old center loses access immediately. Old check-in notes stay with the center that wrote them. Covered by tests.
+- **Later:** add an `organization` entity above `center` if several orgs ever share an install. For real auth, replace the `X-Coach-Id` header with a session, and the same middleware does the scoping. A coach covering two centers becomes a coach ↔ center link. Per-center course content changes would be an override on `center_course`, keeping the shared course row.
 
 ---
 
@@ -151,12 +155,12 @@ All routes except `/api/coaches` require `X-Coach-Id` and are scoped to that coa
 
 ```
 server/
-  data/            seed input (provided JSON + centers.json + extras.json)
-  src/schema.sql   DDL
+  data/            provided JSON + centers.json + extras.json (read-only)
+  src/store.js     loads JSON into normalized in-memory collections
   src/rules.js     all business rules (pure, unit-tested)
-  src/repo.js      queries + view assembly, center-scoped
+  src/repo.js      lookups + view assembly, center-scoped
   src/app.js       Express routes, coach scoping middleware
-  test/            node:test: rules + API against an in-memory DB
+  test/            node:test: rules + API
 src/
   pages/           CoachDashboard (triage + learner), Dashboard (learner view)
   components/      Summary, Courses, Recommendation, Check-ins, Roster, state views
@@ -170,6 +174,6 @@ src/
 
 I used **Claude Code** (Anthropic's coding assistant in VS Code) as a pair programmer:
 
-- **Used it for:** scaffolding the Express API and React components, writing the SQL schema from my table design, writing the `node:test` tests, and checking the UI in headless Chrome at desktop and phone widths.
+- **Used it for:** scaffolding the Express API and React components, turning my data model into the in-memory store, writing the `node:test` tests, and checking the UI in headless Chrome at desktop and phone widths.
 - **Decided myself / reviewed:** the product scope (triage-first coach view, what not to build), the add-ons, the multi-center model (global learner + membership history, per-center offering), and the rule edge cases (exactly 80%, exactly 3 days, prerequisites need 100%). I read and ran all generated code. The tests pin the rules at their boundaries.
-- **Changed during the work:** switched from Prisma + Postgres to built-in SQLite so reviewers can run it with only Node, and kept the catalog to the 6 provided courses.
+- **Changed during the work:** dropped the planned Prisma + Postgres setup so the project uses only Node and React with no database, and kept the catalog to the 6 provided courses.

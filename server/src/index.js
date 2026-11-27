@@ -1,18 +1,12 @@
 import 'dotenv/config';
-import fs from 'node:fs';
-import { openDb, DB_PATH } from './db.js';
-import { seed } from './seed.js';
+import { createStore } from './store.js';
 import { createApp } from './app.js';
 import { now } from './clock.js';
 
-const fresh = !fs.existsSync(DB_PATH);
-const db = openDb();
-if (fresh) {
-  seed(db);
-  console.log(`No database found, seeded ${DB_PATH}`);
-}
+// No database: data is loaded from server/data/*.json into memory on every start.
+const store = createStore();
 
 const port = Number(process.env.PORT ?? 4000);
-createApp(db).listen(port, () => {
+createApp(store).listen(port, () => {
   console.log(`Upskill API on http://localhost:${port}  (evaluating "now" as ${now().toISOString()})`);
 });
