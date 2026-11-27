@@ -1,4 +1,4 @@
-// Pure business rules. No database access here, so everything is unit-testable.
+// Pure business rules. No data access here, just functions of their inputs.
 //
 // catalog: Map<courseId, { id, title, totalLessons, skills: string[], prereqs: string[] }>
 // enrollment: { courseId, completedLessons, enrolledAt, lastActivityAt|null }

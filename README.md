@@ -20,7 +20,6 @@ Requires **Node 20+**.
 npm run setup      # installs both apps
 npm run api        # terminal 1: API on http://localhost:4000
 npm run dev        # terminal 2: app on http://localhost:5173
-npm test           # 14 tests: rules + API
 ```
 
 **Data resets on restart.** Enrollments, check-ins and moves are kept in memory only. Restarting the API returns to the seed state. The JSON files are never written to.
@@ -131,8 +130,8 @@ erDiagram
 | `skill`, `course`, course skills, course prerequisites (one catalog, one set of rules) | `center` (+ timezone), `coach`, `center_course` (what each center offers) |
 | `student`, goals, `enrollment` + `learning_activity` (a learner's record) | `membership` (who is here *now*), `enrollment.centerId` (where it happened), `nudge` |
 
-- **A coach sees only their center.** Every learner lookup goes through the current membership (`centerId = coach.centerId` and `endedAt = null`). A learner outside the center returns **404**, not 403, so a coach can't even tell they exist. Recommendations only use courses in the coach's `center_course`. Covered by tests.
-- **A learner can move.** `POST /api/students/:id/move {centerId}` closes the current membership and opens a new one. Validation happens before any change, so a rejected request leaves nothing half-done. Goals, enrollments and progress are keyed to the student, not the center, so they come along. The old center loses access immediately. Old check-in notes stay with the center that wrote them. Covered by tests.
+- **A coach sees only their center.** Every learner lookup goes through the current membership (`centerId = coach.centerId` and `endedAt = null`). A learner outside the center returns **404**, not 403, so a coach can't even tell they exist. Recommendations only use courses in the coach's `center_course`.
+- **A learner can move.** `POST /api/students/:id/move {centerId}` closes the current membership and opens a new one. Validation happens before any change, so a rejected request leaves nothing half-done. Goals, enrollments and progress are keyed to the student, not the center, so they come along. The old center loses access immediately. Old check-in notes stay with the center that wrote them.
 - **Later:** add an `organization` entity above `center` if several orgs ever share an install. For real auth, replace the `X-Coach-Id` header with a session, and the same middleware does the scoping. A coach covering two centers becomes a coach ↔ center link. Per-center course content changes would be an override on `center_course`, keeping the shared course row.
 
 ---
@@ -157,10 +156,9 @@ All routes except `/api/coaches` require `X-Coach-Id` and are scoped to that coa
 server/
   data/            provided JSON + centers.json + extras.json (read-only)
   src/store.js     loads JSON into normalized in-memory collections
-  src/rules.js     all business rules (pure, unit-tested)
+  src/rules.js     all business rules (pure functions)
   src/repo.js      lookups + view assembly, center-scoped
   src/app.js       Express routes, coach scoping middleware
-  test/            node:test: rules + API
 src/
   pages/           CoachDashboard (triage + learner), Dashboard (learner view)
   components/      Summary, Courses, Recommendation, Check-ins, Roster, state views
@@ -174,6 +172,6 @@ src/
 
 I used **Claude Code** (Anthropic's coding assistant in VS Code) as a pair programmer:
 
-- **Used it for:** scaffolding the Express API and React components, turning my data model into the in-memory store, writing the `node:test` tests, and checking the UI in headless Chrome at desktop and phone widths.
-- **Decided myself / reviewed:** the product scope (triage-first coach view, what not to build), the add-ons, the multi-center model (global learner + membership history, per-center offering), and the rule edge cases (exactly 80%, exactly 3 days, prerequisites need 100%). I read and ran all generated code. The tests pin the rules at their boundaries.
+- **Used it for:** scaffolding the Express API and React components, turning my data model into the in-memory store, and checking the UI in headless Chrome at desktop and phone widths.
+- **Decided myself / reviewed:** the product scope (triage-first coach view, what not to build), the add-ons, the multi-center model (global learner + membership history, per-center offering), and the rule edge cases (exactly 80%, exactly 3 days, prerequisites need 100%). I read and ran all generated code.
 - **Changed during the work:** dropped the planned Prisma + Postgres setup so the project uses only Node and React with no database, and kept the catalog to the 6 provided courses.

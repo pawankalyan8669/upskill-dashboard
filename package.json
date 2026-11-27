@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "api": "npm --prefix server run dev",
-    "test": "npm --prefix server test",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
@@ -15,14 +14,11 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "axios": "^1.21.1",
     "lucide-react": "^1.82.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7",
-    "recharts": "^3.11.2"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

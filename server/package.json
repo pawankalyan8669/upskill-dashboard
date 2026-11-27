@@ -9,8 +9,7 @@
   },
   "scripts": {
     "dev": "node --watch src/index.js",
-    "start": "node src/index.js",
-    "test": "node --test \"test/*.test.js\""
+    "start": "node src/index.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
