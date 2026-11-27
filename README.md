@@ -168,10 +168,21 @@ src/
 
 ## How I used Claude
 
-> _Draft: edit this to match exactly what you did._
+I built this with **Claude Code** (Anthropic's coding agent, running in VS Code) as a pair programmer. Most of the code was written by Claude from my instructions. I steered the scope, made the stack and trade-off decisions, and reviewed and ran the result.
 
-I used **Claude Code** (Anthropic's coding assistant in VS Code) as a pair programmer:
+**What Claude did**
 
-- **Used it for:** scaffolding the Express API and React components, turning my data model into the in-memory store, and checking the UI in headless Chrome at desktop and phone widths.
-- **Decided myself / reviewed:** the product scope (triage-first coach view, what not to build), the add-ons, the multi-center model (global learner + membership history, per-center offering), and the rule edge cases (exactly 80%, exactly 3 days, prerequisites need 100%). I read and ran all generated code.
-- **Changed during the work:** dropped the planned Prisma + Postgres setup so the project uses only Node and React with no database, and kept the catalog to the 6 provided courses.
+- **Read the brief and the seed JSON** and proposed the approach: a triage-first coach view, rules on the server, and a normalized data model with a membership history for multi-center.
+- **Wrote the code:** the Express API ([app.js](server/src/app.js), [repo.js](server/src/repo.js), [store.js](server/src/store.js)), the business rules ([rules.js](server/src/rules.js)), and the React + MUI frontend (pages, components, the `useAsync` hook, the API client).
+- **Suggested the add-ons** (triage list, goal gap, check-in log) and the "enrolled before finishing a prerequisite" warning, which came from spotting that Aisha's seed data breaks the eligibility rule.
+- **Checked its own work:** ran the API with curl, built the frontend, and drove headless Chrome to click Enroll, test a 375px phone width and confirm coach scoping. This caught real bugs: a recommendation that said "blocked" where "keep going" was more useful, poor skill names ("Css"), page overflow on phones, and a vague error message when the API is down.
+- **Wrote this README.**
+
+**What I decided**
+
+- **Stack:** Node and React only. I first had Prisma + Postgres. Then I moved to SQLite, and finally removed the database entirely so the project runs with nothing but `npm install`.
+- **Seed:** keep the catalog to the 6 provided courses (no invented courses), per the brief.
+- **Scope cuts:** I removed the automated tests and unused files and packages to keep the repo small.
+- **Review:** I read the generated code, ran the app locally, and checked the rules against the brief (80% earns a skill, more than 3 days idle is at-risk, prerequisites must be 100% complete).
+
+**What I'd watch for:** Claude was fast at scaffolding and at checking UI flows end to end. The places where I had to step in were product and trade-off calls (database vs. simplicity, what to cut), not syntax.
