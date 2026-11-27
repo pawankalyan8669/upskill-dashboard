@@ -1,9 +1,4 @@
 node_modules
-# Keep environment variables out of version control
 .env
-
-/src/generated/prisma
-
-# Local SQLite database (rebuilt by npm run seed)
 upskill.db
-.env
+upskill.db-*

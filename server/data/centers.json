@@ -1,0 +1,22 @@
+{
+  "centers": [
+    { "id": "hyd", "name": "Hyderabad", "timezone": "Asia/Kolkata" },
+    { "id": "pun", "name": "Pune", "timezone": "Asia/Kolkata" }
+  ],
+  "coaches": [
+    { "id": "k1", "name": "Kavya Reddy", "centerId": "hyd" },
+    { "id": "k2", "name": "Sameer Joshi", "centerId": "pun" }
+  ],
+  "centerCourses": {
+    "hyd": ["c1", "c2", "c3", "c4", "c5", "c6"],
+    "pun": ["c1", "c2", "c3", "c4", "c5", "c6"]
+  },
+  "memberships": [
+    { "studentId": "s1", "centerId": "hyd", "startedAt": "2026-07-01T09:00:00+05:30", "endedAt": null },
+    { "studentId": "s2", "centerId": "hyd", "startedAt": "2026-07-01T09:00:00+05:30", "endedAt": null },
+    { "studentId": "s3", "centerId": "hyd", "startedAt": "2026-07-01T09:00:00+05:30", "endedAt": null },
+    { "studentId": "s4", "centerId": "pun", "startedAt": "2026-06-01T09:00:00+05:30", "endedAt": "2026-09-20T09:00:00+05:30" },
+    { "studentId": "s4", "centerId": "hyd", "startedAt": "2026-09-20T09:00:00+05:30", "endedAt": null },
+    { "studentId": "s5", "centerId": "pun", "startedAt": "2026-07-15T09:00:00+05:30", "endedAt": null }
+  ]
+}

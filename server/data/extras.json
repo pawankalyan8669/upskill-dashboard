@@ -1,0 +1,20 @@
+{
+  "_note": "Small demo additions on top of the provided files. No extra courses: the catalog is exactly courses.json. Adds a learner with no courses yet (to demo Recommend + Enroll), a learner in a second center (to demo coach scoping), and a few extra activity events so 'active days' varies.",
+  "students": [
+    { "id": "s4", "name": "Kabir Singh", "goals": ["frontend"] },
+    { "id": "s5", "name": "Meera Iyer", "goals": ["sql", "data"] }
+  ],
+  "enrollments": [
+    { "studentId": "s5", "courseId": "c4", "enrolledAt": "2026-08-01T10:00:00+05:30" }
+  ],
+  "progress": [
+    { "studentId": "s5", "courseId": "c4", "completedLessons": 6, "totalLessons": 10, "lastActiveAt": "2026-10-05T19:30:00+05:30" }
+  ],
+  "activity": [
+    { "studentId": "s1", "courseId": "c2", "at": "2026-10-01T20:00:00+05:30" },
+    { "studentId": "s1", "courseId": "c2", "at": "2026-10-02T21:00:00+05:30" },
+    { "studentId": "s1", "courseId": "c3", "at": "2026-09-30T19:00:00+05:30" },
+    { "studentId": "s3", "courseId": "c6", "at": "2026-09-30T20:30:00+05:30" },
+    { "studentId": "s5", "courseId": "c4", "at": "2026-10-04T18:00:00+05:30" }
+  ]
+}
