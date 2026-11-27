@@ -6,10 +6,6 @@ It is deliberately *not* a course catalog. Courses only show up as a learner's o
 
 Stack: **React + Vite + MUI** (frontend), **Node + Express** (API). No database: the API loads the JSON files in `server/data/` into memory at startup, so there is nothing to install beyond Node.
 
-| Coach view (desktop) | Recommend + enroll (phone) |
-|---|---|
-| <img src="docs/desktop-coach-view.png" alt="Triage list with an at-risk learner, their goals, courses and recommendation" width="560"> | <img src="docs/phone-recommend-enroll.png" alt="Phone layout showing the recommended course and Enroll button" width="220"> |
-
 ---
 
 ## Run it
